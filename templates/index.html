@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Cisco Switch Automation</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #11161d; color: #e6edf3; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: #1b222c; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+    label { display: block; font-size: 12px; margin-top: 8px; color: #9da7b3; }
+    input, select { width: 100%; padding: 6px 8px; margin-top: 4px; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: 4px; box-sizing: border-box; }
+    button { margin-top: 12px; padding: 8px 12px; background: #238636; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+    pre { background: #0d1117; padding: 12px; border-radius: 6px; overflow: auto; max-height: 320px; border: 1px solid #30363d; }
+    .hint { font-size: 12px; color: #9da7b3; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h2>Cisco Switch Automation</h2>
+  <div class="card">
+    <h3>Conexão SSH (não salva em sessão)</h3>
+    <div class="grid">
+      <div><label>Device Name</label><input id="device_name" value="SW2"></div>
+      <div><label>Host (IPv4)</label><input id="host" value="10.10.100.2"></div>
+      <div><label>Porta</label><input id="port" value="22"></div>
+      <div><label>Usuário</label><input id="username" value="admin"></div>
+      <div><label>Senha</label><input id="password" type="password"></div>
+      <div><label>Enable Secret</label><input id="secret" type="password"></div>
+    </div>
+    <button onclick="callApi('/api/ssh-test', authPayload())">Testar SSH</button>
+    <button onclick="callApi('/api/backups', authPayload())">Criar Backup</button>
+    <button onclick="loadBackups()">Listar Backups</button>
+    <button onclick="loadAudit()">Ver Audit Log</button>
+  </div>
+
+  <div class="grid" style="margin-top:16px;">
+    <div class="card">
+      <h3>VLAN</h3>
+      <label>Ação</label><select id="vlan_action"><option value="create">create</option><option value="delete">delete</option></select>
+      <label>VLAN ID (única ou em lote: ex. 10,20,30-32)</label><input id="vlan_id" value="10" placeholder="Ex: 10 ou 10,20,30-32">
+      <label>Nome</label><input id="vlan_name" value="TESTE_TESTE">
+      <label>Token de confirmação (obrigatório em delete)</label><input id="vlan_token" value="CONFIRMA-VLAN">
+      <label><input type="checkbox" id="vlan_dry" checked style="width:auto;"> Dry-run</label>
+      <button onclick="runVlan()">Executar VLAN</button>
+      <div class="hint">Como usar: em <code>create</code>, informe <strong>uma</strong> VLAN (ex.: <code>10</code> + nome <code>TESTE_TESTE</code>) ou <strong>várias em lote</strong> usando vírgula/intervalo (ex.: <code>10,20,30-32</code> — o campo Nome vira prefixo, gerando <code>VLAN_10</code>, <code>VLAN_20</code>...). Em <code>delete</code>, preencha o token. Deixe <strong>Dry-run</strong> marcado para simular e desmarque para aplicar com backup.</div>
+    </div>
+
+    <div class="card">
+      <h3>Porta Access</h3>
+      <label>Interface</label><input id="access_iface" value="Ethernet1/0">
+      <label>VLAN ID</label><input id="access_vlan_id" value="10">
+      <label>Voice VLAN (opcional)</label><input id="access_voice_vlan" placeholder="Ex: 20">
+      <label><input type="checkbox" id="access_dry" checked style="width:auto;"> Dry-run</label>
+      <button onclick="runAccess()">Atribuir Interface</button>
+      <div class="hint">Como usar: confirme que a VLAN já existe, valide em <strong>Dry-run</strong> e desmarque para aplicar <code>switchport mode access</code> na interface.</div>
+    </div>
+
+    <div class="card">
+      <h3>Trunk</h3>
+      <label>Interface</label><input id="trunk_iface" value="GigabitEthernet0/1">
+      <label>Modo</label><select id="trunk_mode"><option value="set">set</option><option value="add">add</option><option value="remove">remove</option></select>
+      <label>Allowed VLANs</label><input id="trunk_vlans" value="10,20,100">
+      <label>Native VLAN</label><input id="trunk_native" value="99">
+      <label>Token de confirmação (obrigatório em remove)</label><input id="trunk_token" value="CONFIRMA-TRUNK">
+      <label><input type="checkbox" id="trunk_dry" checked style="width:auto;"> Dry-run</label>
+      <button onclick="runTrunk()">Executar Trunk</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h3>Saída</h3>
+    <pre id="output">Pronto.</pre>
+  </div>
+
+  <script>
+    function authPayload() {
+      return {
+        device_name: document.getElementById('device_name').value,
+        host: document.getElementById('host').value,
+        port: Number(document.getElementById('port').value || 22),
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+        secret: document.getElementById('secret').value
+      };
+    }
+    async function callApi(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+    async function runVlan() {
+      const action = document.getElementById('vlan_action').value;
+      const rawVlan = document.getElementById('vlan_id').value.trim();
+      const nameVal = document.getElementById('vlan_name').value.trim();
+      const token = document.getElementById('vlan_token').value.trim();
+      const dryRun = document.getElementById('vlan_dry').checked;
+
+      if (rawVlan.includes(',') || rawVlan.includes('-')) {
+        const pBulk = Object.assign(authPayload(), {
+          action: action,
+          vlans: rawVlan,
+          name_prefix: nameVal || 'VLAN',
+          dry_run: dryRun
+        });
+        if (action === 'delete') {
+          pBulk.confirmation_token = token;
+          pBulk.expected_token = token;
+        }
+        await callApi('/api/vlans/bulk', pBulk);
+        return;
+      }
+
+      const p = Object.assign(authPayload(), {
+        action: action,
+        vlan_id: Number(rawVlan),
+        name: nameVal,
+        dry_run: dryRun
+      });
+      if (action === 'delete') {
+        p.confirmation_token = token;
+        p.expected_token = token;
+      }
+      await callApi('/api/vlan', p);
+    }
+    async function runAccess() {
+      const p = Object.assign(authPayload(), {
+        interface: document.getElementById('access_iface').value,
+        vlan_id: Number(document.getElementById('access_vlan_id').value),
+        voice_vlan: document.getElementById('access_voice_vlan').value.trim(),
+        dry_run: document.getElementById('access_dry').checked
+      });
+      await callApi('/api/access', p);
+    }
+    async function runTrunk() {
+      const mode = document.getElementById('trunk_mode').value;
+      const token = document.getElementById('trunk_token').value.trim();
+      const p = Object.assign(authPayload(), {
+        interface: document.getElementById('trunk_iface').value,
+        mode: mode,
+        allowed_vlans: document.getElementById('trunk_vlans').value,
+        native_vlan: document.getElementById('trunk_native').value,
+        dry_run: document.getElementById('trunk_dry').checked
+      });
+      if (mode === 'remove') {
+        p.confirmation_token = token;
+        p.expected_token = token;
+      }
+      await callApi('/api/trunk', p);
+    }
+    async function loadBackups() {
+      const dev = encodeURIComponent(document.getElementById('device_name').value);
+      const res = await fetch('/api/backups?device_name=' + dev);
+      document.getElementById('output').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+    async function loadAudit() {
+      const res = await fetch('/api/audit-logs?limit=20');
+      document.getElementById('output').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+  </script>
+</body>
+</html>

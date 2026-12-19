@@ -1,0 +1,9 @@
+.venv/
+.venv-check/
+.venv-test/
+__pycache__/
+*.py[cod]
+logs/
+backups/
+*.tar.gz
+.env
