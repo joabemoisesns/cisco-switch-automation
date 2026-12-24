@@ -7,3 +7,14 @@ logs/
 backups/
 *.tar.gz
 .env
+
+# Evidências, logs, backups e segredos
+logs/
+backups/
+*.log
+*.env
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm

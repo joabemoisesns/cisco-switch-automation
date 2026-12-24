@@ -35,13 +35,14 @@
   <div class="grid" style="margin-top:16px;">
     <div class="card">
       <h3>VLAN</h3>
-      <label>Ação</label><select id="vlan_action"><option value="create">create</option><option value="delete">delete</option></select>
-      <label>VLAN ID (única ou em lote: ex. 10,20,30-32)</label><input id="vlan_id" value="10" placeholder="Ex: 10 ou 10,20,30-32">
-      <label>Nome</label><input id="vlan_name" value="TESTE_TESTE">
+      <label>Ação</label>
+      <select id="vlan_action"><option value="create">create</option><option value="delete">delete</option></select>
+      <label>VLAN ID</label><input id="vlan_id" value="10" placeholder="Ex: 10">
+      <label>Nome (ex.: VLAN_DADOS, VLAN_VOZ, VLAN_SEGURANCA)</label><input id="vlan_name" value="VLAN_DADOS" placeholder="Ex: VLAN_DADOS">
       <label>Token de confirmação (obrigatório em delete)</label><input id="vlan_token" value="CONFIRMA-VLAN">
       <label><input type="checkbox" id="vlan_dry" checked style="width:auto;"> Dry-run</label>
       <button onclick="runVlan()">Executar VLAN</button>
-      <div class="hint">Como usar: em <code>create</code>, informe <strong>uma</strong> VLAN (ex.: <code>10</code> + nome <code>TESTE_TESTE</code>) ou <strong>várias em lote</strong> usando vírgula/intervalo (ex.: <code>10,20,30-32</code> — o campo Nome vira prefixo, gerando <code>VLAN_10</code>, <code>VLAN_20</code>...). Em <code>delete</code>, preencha o token. Deixe <strong>Dry-run</strong> marcado para simular e desmarque para aplicar com backup.</div>
+      <div class="hint">Como usar: <code>create</code> cria <strong>1 VLAN por vez</strong> com nome literal (ex.: <code>10</code> + <code>VLAN_DADOS</code>; repita para <code>20</code>: <code>VLAN_VOZ</code> e <code>50</code>: <code>VLAN_SEGURANCA</code>). Lote por prefixo nao mapeia nomes distintos. Em <code>delete</code>, use <code>CONFIRMA-VLAN</code>. Marque <strong>Dry-run</strong> para simular e desmarque para aplicar com backup.</div>
     </div>
 
     <div class="card">

@@ -22,3 +22,8 @@ Acesse `http://127.0.0.1:5000/`, teste o SSH, valide em `dry-run` e so entao apl
 - Nao use `read_timeout` em `send_command()` com Netmiko 3.4.0.
 - Apos alteracoes em lote no switch, execute `write memory` no IOS se precisar persistir apos reload.
 - Nao versione credenciais, `logs/` nem snapshots de `backups/`.
+
+## Observações operacionais (atualizado)
+- Criação de VLAN via UI/API é unitária (1 VLAN por execução em `POST /api/vlan`; ex.: `10` -> `VLAN_DADOS`, `20` -> `VLAN_VOZ`, `50` -> `VLAN_SEGURANCA`).
+- O campo `Device Name` (`SW2_AUTOMATIZADO`) identifica logs, auditoria e diretório de backup (`backups/SW2_AUTOMATIZADO/`), mas não altera o `hostname` no IOS.
+- Evidências em vídeo ficam fora do Git (linkadas externamente ou em release).
