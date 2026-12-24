@@ -4,7 +4,7 @@ Automacao web em Python/Flask e Netmiko para switches Cisco IOS (validada em lab
 
 ## Funcionalidades
 - Conexao SSH compativel com cifras/KEX legados de IOS.
-- Criacao e remocao de VLANs (individual e em lote via `POST /api/vlans/bulk`, ex.: `10,20,30-32`).
+- Criacao e remocao unitaria de VLANs via `POST /api/vlan` (1 VLAN por execucao; ex.: `10` -> `VLAN_DADOS`, `20` -> `VLAN_VOZ`, `50` -> `VLAN_SEGURANCA`).
 - Configuracao de portas `access` (com suporte opcional a Voice VLAN) e `trunk`.
 - Modo `dry-run` para pre-visualizacao de comandos antes da aplicacao.
 - Confirmacao em duas etapas para acoes destrutivas (`delete`).
